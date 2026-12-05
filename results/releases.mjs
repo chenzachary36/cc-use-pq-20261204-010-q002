@@ -4,6 +4,7 @@ import { packed } from '../storage/store.mjs';
 import { approvedFields } from '../intake/materials.mjs';
 import { authenticOpinion } from '../panels/opinions.mjs';
 import { closeDue, liveSeats } from '../panels/seats.mjs';
+import { schoolGrouping } from '../institutions/independence.mjs';
 
 export function qualifiedOpinions(s, id) {
   return s.all(`SELECT o.* FROM opinion o JOIN reviewer_key k ON k.id=o.credential
@@ -36,8 +37,11 @@ export function publish(s, raw, ctx) {
   need((prior?.id ?? null) === raw.predecessor && (!prior || prior.restricted_at !== null),
     'release_prior', '更正需要当前受限的原结论，不能跳过或分叉');
   const opinions = qualifiedOpinions(s, file.id);
-  need(opinions.length >= round.quorum && new Set(opinions.map((row) => row.school_id)).size === opinions.length,
-    'review_quorum', '合格独立机构数量不足');
+  const grouping = schoolGrouping(s, opinions.map((row) => row.school_id), round.topic, ctx.now);
+  const independentGroups = new Set(opinions.map((row) => grouping.get(row.school_id)?.key ?? `indep:${row.school_id}`)).size;
+  need(opinions.length >= round.quorum && new Set(opinions.map((row) => row.school_id)).size === opinions.length &&
+    independentGroups >= round.quorum,
+    'review_quorum', '合格独立机构数量不足：共用关系范围内的两所学校只按一个独立机构计算');
   const tally = aggregate(opinions);
   need(tally.verdict !== null, 'review_split', '目前独立意见没有多数结论');
   const body = { round: round.id, label: file.label, material: file.digest, predecessor: prior?.id ?? null,
@@ -89,6 +93,10 @@ export function verifyRelease(s, raw, ctx) {
     same(opinions.map((item) => visibleItem(s, round, file, item)), body.opinions),
   'release_sources', '签发所用的实际评阅材料与冻结结论不符');
   const status = statusOf(row, file, ctx.now);
+  const verifyGrouping = schoolGrouping(s, opinions.map((item) => item.school_id), round.topic, ctx.now);
+  const independentGroups = new Set(opinions.map((item) =>
+    verifyGrouping.get(item.school_id)?.key ?? `indep:${item.school_id}`)).size;
   return { release: row.id, authentic: true, current: status === 'current', status, considered: opinions.length,
+    independentGroups, relationBasisDeficient: independentGroups < round.quorum,
     reason: row.restriction, verdict: body.tally.verdict };
 }

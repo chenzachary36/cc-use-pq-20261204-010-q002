@@ -3,6 +3,7 @@ import { active, code, digest, iso, list, need, shape, unique, utc, words } from
 import { packed } from '../storage/store.mjs';
 import { approvedFields, segments } from '../intake/materials.mjs';
 import { eligible } from '../reviewers/credentials.mjs';
+import { schoolGrouping } from '../institutions/independence.mjs';
 
 export function closeDue(s, roundId, now) {
   return s.run(`UPDATE assignment SET phase='expired',final_at=?,termination='到期'
@@ -49,8 +50,14 @@ export function addSeat(s, raw, ctx) {
   closeDue(s, round.id, ctx.now);
   const seats = liveSeats(s, file.id, ctx.now);
   need(seats.length < round.seat_cap, 'seat_capacity', '材料的独立评阅席位已满');
-  need(!seats.some((seat) => seat.school_id === key.school_id || seat.reviewer === key.reviewer),
-    'seat_independence', '同一机构或评阅人不能重复占用此材料席位');
+  const grouping = schoolGrouping(s,
+    [...seats.map((seat) => seat.school_id), key.school_id], round.topic, ctx.now);
+  const candidateGroup = grouping.get(key.school_id).key;
+  const collision = seats.find((seat) => seat.reviewer === key.reviewer ||
+    grouping.get(seat.school_id)?.key === candidateGroup);
+  need(!collision, 'seat_independence', collision && grouping.get(collision.school_id)?.relationIds.length > 0
+    ? '两所学校在该方向的共用关系范围内只占一个独立席位，须另行安排其他机构'
+    : '同一机构或评阅人不能重复占用此材料席位');
   const { n } = s.get(`SELECT count(*) AS n FROM assignment WHERE round_id=? AND reviewer=?
     AND phase IN ('offered','opened')`, round.id, key.reviewer);
   need(n < round.reviewer_cap, 'reviewer_capacity', '此评阅人已有足量在途材料');

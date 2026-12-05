@@ -3,14 +3,18 @@ import { withdrawConsent } from '../intake/materials.mjs';
 import { blockAssignments } from '../panels/seats.mjs';
 import { closeCredential } from '../reviewers/credentials.mjs';
 
-function restrict(s, eligible, why, now) {
+export function restrictReleases(s, ids, why, now) {
   const reductions = [];
-  for (const row of eligible) {
+  for (const id of ids) {
     const result = s.run(`UPDATE release SET restricted_at=?,restriction=?
-      WHERE id=? AND restricted_at IS NULL AND superseded_at IS NULL`, now, why, row.id);
-    if (result.changes) reductions.push(row.id);
+      WHERE id=? AND restricted_at IS NULL AND superseded_at IS NULL`, now, why, id);
+    if (result.changes) reductions.push(id);
   }
   return reductions;
+}
+
+function restrict(s, eligible, why, now) {
+  return restrictReleases(s, eligible.map((row) => row.id), why, now);
 }
 
 export function withdrawCase(s, raw, ctx) {

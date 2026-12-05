@@ -145,3 +145,30 @@ export function finishInput(file = 'case-a', previous = null) {
 export function recheck(book, packet, minute, actor = 'auditor') {
   return book.query('verify-release', { packet }, minute, actor);
 }
+
+export function relationInput(overrides = {}) {
+  return {
+    kind: 'register-relation', schools: ['north', 'east'], topic: 'writing',
+    starts: at(0), ends: at(60),
+    reason: '两校写作方向共用一个评阅办公室，独立判断按同一范围认可',
+    ...overrides,
+  };
+}
+
+export function registerRelation(book, id = 'relation-writing', minute = 18, actor = 'registrar', overrides = {}) {
+  return book.put(id, actor, minute, relationInput(overrides));
+}
+
+export function confirmRelationInput(relation, decision = 'confirmed',
+  reason = '已独立核实两校在写作方向共用评阅办公室，涉及两校、方向与适用时期') {
+  return { kind: 'confirm-relation', relation, decision, reason };
+}
+
+export function confirmRelation(book, id = 'confirm-relation', minute = 19,
+  relation = 'relation-writing', actor = 'approver', decision = 'confirmed') {
+  return book.put(id, actor, minute, confirmRelationInput(relation, decision));
+}
+
+export function receiptInput(release, seal, purpose = 'teaching') {
+  return { kind: 'accept-release', release, seal, purpose };
+}

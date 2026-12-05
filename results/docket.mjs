@@ -1,6 +1,7 @@
 import { code, iso, need, pageInput, shape } from '../storage/shape.mjs';
 import { liveSeats } from '../panels/seats.mjs';
 import { qualifiedOpinions, statusOf } from './releases.mjs';
+import { schoolGrouping } from '../institutions/independence.mjs';
 
 function summarize(s, file, round, at) {
   const issued = s.get(`SELECT * FROM release WHERE case_id=? AND superseded_at IS NULL`, file.id);
@@ -13,8 +14,12 @@ function summarize(s, file, round, at) {
   const seats = liveSeats(s, file.id, at);
   const holding = seats.filter((row) => row.phase !== 'filed').length;
   const eligible = qualifiedOpinions(s, file.id);
+  const grouping = schoolGrouping(s, eligible.map((item) => item.school_id), round.topic, at);
+  const independentGroups = new Set(eligible.map((item) =>
+    grouping.get(item.school_id)?.key ?? `indep:${item.school_id}`)).size;
   const positive = eligible.filter((item) => item.verdict === 'ready').length;
-  const enough = eligible.length >= round.quorum;
+  const enough = independentGroups >= round.quorum;
+  const relationMerged = independentGroups < eligible.length;
   const split = eligible.length > 0 && positive * 2 === eligible.length;
   let action;
   if (holding) action = 'waiting-review';
@@ -22,7 +27,8 @@ function summarize(s, file, round, at) {
   else if (split) action = seats.length >= round.seat_cap ? 'unresolved' : 'needs-another-school';
   else if (at < round.intake_ends) action = 'waiting-intake';
   else action = issued ? 'ready-to-replace' : 'ready-to-issue';
-  return { label: file.label, action, holding, opinions: eligible.length, release: issued?.id ?? null };
+  return { label: file.label, action, holding, opinions: eligible.length, independentGroups,
+    relationMerged, release: issued?.id ?? null };
 }
 
 export function roundDocket(s, raw, ctx) {

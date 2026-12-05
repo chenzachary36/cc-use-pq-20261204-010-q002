@@ -20,6 +20,7 @@ import { roundDocket } from '../results/docket.mjs';
 import { acceptRelease, receiptInbox, respondToRestriction } from '../results/delivery.mjs';
 import { publish, releasePacket, verifyRelease } from '../results/releases.mjs';
 import { discontinue, withdrawCase } from '../results/incidents.mjs';
+import { confirmRelation, listRelations, registerRelation, relationReview, revokeRelation } from '../institutions/relations.mjs';
 
 const requests = new Map([
   ['initialize', initialize], ['invite', invite], ['prove-candidate', proveCandidate],
@@ -29,6 +30,11 @@ const requests = new Map([
   ['expire-round-seats', expireRoundSeats], ['open-seat', openSeat], ['view-material', authorizeDisclosure],
   ['file-opinion', fileOpinion], ['publish', publish],
   ['accept-release', acceptRelease], ['respond-to-restriction', respondToRestriction],
+  ['register-relation', registerRelation], ['register-shared-office', registerRelation],
+  ['register-institution-relation', registerRelation], ['declare-relation', registerRelation],
+  ['confirm-relation', confirmRelation], ['confirm-shared-office', confirmRelation],
+  ['confirm-institution-relation', confirmRelation], ['recognize-relation', confirmRelation],
+  ['revoke-relation', revokeRelation],
 ]);
 
 const views = new Map([
@@ -37,6 +43,8 @@ const views = new Map([
   ['opinion-proof', opinionProof], ['release', releasePacket], ['verify-release', verifyRelease],
   ['access-history', accessHistory], ['docket', roundDocket], ['receipt-inbox', receiptInbox],
   ['availability', openRoster], ['case-history', caseHistory],
+  ['relations', listRelations], ['relation', listRelations], ['shared-offices', listRelations],
+  ['relation-review', relationReview], ['relation-panel', relationReview],
 ]);
 
 const help = [

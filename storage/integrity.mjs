@@ -28,6 +28,13 @@ export function verifyDesk(s, actor, anchor) {
     WHERE r.case_id<>o.case_id OR (r.restricted_at IS NULL AND r.superseded_at IS NULL AND o.disputed_at IS NOT NULL)`,
   'release_integrity');
   observe(s, `SELECT case_id FROM release WHERE superseded_at IS NULL GROUP BY case_id HAVING count(*)>1`, 'release_lineage');
+  observe(s, `SELECT id FROM school_relation WHERE school_a>=school_b OR starts>=ends
+    OR (status='confirmed' AND (confirmer IS NULL OR confirmed_at IS NULL))
+    OR (status IN ('declined','revoked') AND confirmer IS NULL)`, 'relation_integrity');
+  observe(s, `SELECT a.id FROM school_relation a JOIN school_relation b
+    ON a.id<b.id AND a.school_a=b.school_a AND a.school_b=b.school_b AND a.topic=b.topic
+    WHERE a.status='confirmed' AND b.status='confirmed' AND a.starts<b.ends AND b.starts<a.ends`,
+  'relation_overlap');
   observe(s, `SELECT k.id FROM reviewer_key k LEFT JOIN candidate c ON c.id=k.candidate_id
     WHERE c.id IS NULL OR c.decision IS NOT 'accepted' OR c.proof IS NULL OR c.proof_at>c.decided_at
     OR k.fingerprint<>c.fingerprint OR k.reviewer<>c.reviewer OR k.school_id<>c.school_id OR k.ends<>c.ends OR k.starts<c.starts

@@ -8,11 +8,14 @@
 npm test
 npm run build
 npm run acceptance
+node samples/relation-acceptance.mjs
 node commands/desk.mjs --help
 ```
 
 CLI 接收 UTF-8 JSON 文件或标准输入。办理请求用独立请求号重复提交时会返回原回证。材料领取的重试仍检查当时是否具备访问资格。每个轮次约定收件区间、评阅区间、独立机构数量、评阅人在途上限和席位时长。可查询本轮待办、每份材料的占用以及还可参与的机构。机构回避、实际领取和待办分开核对。
 
 收件结束后，达到独立机构门槛并且意见有多数时可以出具匿名结论。正式发布会冻结采用的具体意见。评阅凭据计划退休会结束其在途席位。凭据来源存疑时，已发布且采用有关意见的结论会被限制使用，历史签署仍可核。补评后可办理更正，原材料经办人可查已正式签收的结论是否需要撤除或替用。
+
+两所外校若在某一方向（如 `writing`）共用同一个评阅办公室，由登记员以 `register-relation` 登记两校、方向和适用时期，再由独立的批准人以 `confirm-relation` 核实确认（批准人本人也可凭完整要素一次性登记即核实）。关系只在所述方向和时期内把两校合并为一个独立机构组：`add-seat`、名册 `availability` 与 `panel` 按组判重，同组的另一校不能再占第二个独立席位（名册原因码 `shared-office`）；`publish` 与 `docket` 按独立组数核对法定人数，待发结论不得再把两校意见算成两份独立意见。确认时系统会限制适用范围内同时采用两校意见的现行结论，并把待处理事项送入实际经办人的 `receipt-inbox`；原评阅人、签名和 `school_id` 留证一律不改，`opinion-proof`、`verify-release` 与 `case-history` 仍可核验历史。负责人随后用 `add-seat` 继续分派其他机构、收齐意见后以 `publish`（带原结论 `predecessor`）重新出具，经办人签收更正件并 `respond-to-restriction` 登记替用。`relation-review` 查询按材料给出分组、缺组数、是否需要重办以及重办实际采用了哪些评阅人；`relations` 查询登记册。同一对学校在未登记关系的方向（如 `presentation`）照旧各自独立。`revoke-relation` 可撤销关系，撤销只影响今后分组，已限制结论仍须走更正流程。完整实办示例见 `samples/relation-acceptance.mjs`。
 
 审计员可按批次查询事件摘要，核查历史签名和摘录发放，检查台账内的业务引用，并用独立保存的流水检查点核对历史边界。运行示例见 `samples/acceptance.mjs`。

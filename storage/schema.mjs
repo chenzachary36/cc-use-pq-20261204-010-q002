@@ -171,6 +171,25 @@ CREATE TABLE IF NOT EXISTS receipt_response (
   successor TEXT REFERENCES release(id),
   note TEXT NOT NULL
 ) STRICT;
+CREATE TABLE IF NOT EXISTS school_relation (
+  id TEXT PRIMARY KEY,
+  school_a TEXT NOT NULL REFERENCES school(id),
+  school_b TEXT NOT NULL REFERENCES school(id),
+  topic TEXT NOT NULL,
+  starts INTEGER NOT NULL,
+  ends INTEGER NOT NULL,
+  status TEXT NOT NULL CHECK (status IN ('registered','confirmed','declined','revoked')),
+  reason TEXT NOT NULL,
+  note TEXT NOT NULL DEFAULT '',
+  registrar TEXT NOT NULL REFERENCES operator(id),
+  confirmer TEXT REFERENCES operator(id),
+  registered_at INTEGER NOT NULL,
+  confirmed_at INTEGER,
+  decision_reason TEXT,
+  CHECK (school_a < school_b),
+  CHECK (starts < ends)
+) STRICT;
+CREATE INDEX IF NOT EXISTS relation_scope ON school_relation(topic, status, starts, ends);
 CREATE TABLE IF NOT EXISTS journal (
   seq INTEGER PRIMARY KEY,
   request TEXT NOT NULL UNIQUE,

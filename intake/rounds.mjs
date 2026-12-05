@@ -1,5 +1,6 @@
 import { code, enumValue, iso, need, shape, utc, whole, words } from '../storage/shape.mjs';
 import { topics } from '../reviewers/credentials.mjs';
+import { schoolGrouping } from '../institutions/independence.mjs';
 
 export function createRound(s, raw, ctx) {
   shape(raw, ['kind', 'title', 'topic', 'starts', 'intakeEnds', 'reviewEnds', 'quorum', 'seatCap',
@@ -12,9 +13,13 @@ export function createRound(s, raw, ctx) {
     'round_window', '收件和评阅须分别在轮次有效期内结束');
   const quorum = whole(raw.quorum, 2, 4);
   const cap = whole(raw.seatCap, quorum, 6);
-  need(s.get('SELECT count(*) AS n FROM school WHERE id<>?', chair.school_id).n >= cap,
-    'round_independence', '目前外校数量不足以各自承担允许的席位');
-  const scope = { topic: enumValue(raw.topic, topics), school: chair.school_id };
+  const topic = enumValue(raw.topic, topics);
+  const externalSchools = s.all('SELECT id FROM school WHERE id<>?', chair.school_id).map((row) => row.id);
+  const grouping = schoolGrouping(s, externalSchools, topic, ctx.now);
+  const independentScopes = new Set(externalSchools.map((id) => grouping.get(id).key)).size;
+  need(independentScopes >= cap, 'round_independence',
+    '目前外校的独立机构范围（含已登记共用关系的合并）不足以各自承担允许的席位');
+  const scope = { topic, school: chair.school_id };
   s.run('INSERT INTO round VALUES (?,?,?,?,?,?,?,?,?,?,?,?)', ctx.id, chair.school_id,
     words(raw.title, 200), scope.topic, starts, intakeEnds, reviewEnds, quorum, cap,
     whole(raw.reviewerCapacity, 1, 30), whole(raw.leaseMinutes, 1, 20_160) * 60_000, ctx.actor);
